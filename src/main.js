@@ -3,7 +3,7 @@ import { newMatch, stepMatch, cleanInput, TICK } from './match.js';
 import { aiInput, aiLevel } from './ai.js';
 import { teamOf, sideOf, scoreLabels, FORMATS } from './rules.js';
 import { hostSession, guestSession, newRoomCode, roomFromUrl } from './net.js';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, isMistake } from './client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, cueSound } from './client.js';
 import { newTutorial, stepTutorial, LESSONS } from './tutorial.js';
 import { PUZZLES, CATEGORIES, newPuzzle, playShot, standAt, stepPuzzle, solve } from './puzzles.js';
 import { createScene } from './scene.js';
@@ -18,6 +18,7 @@ const scene = createScene($('court'));
 const keys = new Set(), mouse = { button: null, aim: null, active: false };
 const touch = { on: false, right: 0, back: 0, shot: null, stickId: null, start: null };
 const tilt = { on: false, rest: null, angle: 0, right: 0, back: 0 };
+let lobbySize = 0, readyAt = 0;
 let tutorial = null;
 let puzzle = null, puzzleAim = null, settled = 0;
 let mode = 'menu';         // menu | lobby | play
@@ -39,7 +40,7 @@ function toast(text, ms = 1100) {
 function toMenu(error = '') {
   clearTimeout(joinTimer);
   session?.leave();
-  session = null; tutorial = null; puzzle = null; guest = null; latest = null; isHost = online = false;
+  lobbySize = 0; session = null; tutorial = null; puzzle = null; guest = null; latest = null; isHost = online = false;
   match = newMatch(freshSeed()); prev = null; cur = match;
   mode = 'menu'; $('error').textContent = error;
   $('options').hidden = !!roomFromUrl(location.href);
@@ -50,7 +51,7 @@ function toMenu(error = '') {
 
 function startMatch() {
   match = newMatch(freshSeed(), $('length').value); prev = null; cur = match; outbox = [];
-  tilt.rest = null; mode = 'play'; session.start(); show(null);
+  tilt.rest = null; mode = 'play'; session.start(); show(null); playCue('start');
 }
 
 function playSolo() {
@@ -144,7 +145,7 @@ function tickPuzzle() {
   const { solved, text } = puzzle.result, last = puzzle.index === PUZZLES.length - 1;
   if (solved) savedPuzzles(puzzle.spec.id);
   $('next').textContent = last ? 'All puzzles' : 'Next puzzle';
-  if (!solved) playCue('mistake');
+  playCue(solved ? 'solved' : 'mistake');
   coachSays(solved ? 'Solved' : 'Not quite. Try again!', text, { hint: !solved, retry: true, next: solved, failed: !solved });
 }
 
@@ -188,8 +189,11 @@ function drawLobby() {
   if (lobby) clearTimeout(joinTimer);
   if (!isHost && lobby?.started && mode === 'lobby') {
     if (session.slot < 0) return toMenu('That court is full.');
-    mode = 'play'; show(null);
+    mode = 'play'; show(null); playCue('start');
   }
+  const people = lobby?.slots.filter(Boolean).length ?? 0;
+  if (mode === 'lobby' && lobbySize && people > lobbySize) playCue('join');
+  lobbySize = people;
   if (mode !== 'lobby') return;
   $('lobbyTitle').textContent = isHost ? 'Your court' : lobby ? `${lobby.slots[0]?.name}'s court` : 'Joining…';
   $('invite').hidden = $('start').hidden = !isHost;
@@ -210,7 +214,7 @@ function drawLobby() {
 function handleEvent(e) {
   if (!e || typeof e.type !== 'string') return;
   if (mode === 'play') playEvent(e);
-  if (mode === 'play' && !tutorial && !puzzle && isMistake(e, mySlot(), cur.server)) playCue('mistake');
+  if (mode === 'play' && !tutorial && !puzzle) playCue(cueSound(e, mySlot(), cur.server));
   if (e.type === 'hit' && [0, 1, 2, 3].includes(e.player)) {
     scene.onHit(e);
     if (mode === 'play' && e.player === mySlot()) toast(`${{ perfect: 'Perfect', good: 'Good', scuffed: 'Mistimed' }[e.quality] ?? ''} ${Math.round(e.speed)} km/h`, 700);
@@ -233,7 +237,7 @@ function tick() {
     prev = structuredClone(tutorial.match);
     const waiting = tutorial.wait;
     stepTutorial(tutorial, currentInput()).forEach(handleEvent);
-    if (!waiting && tutorial.wait && !tutorial.passed) playCue('mistake');
+    if (!waiting && tutorial.wait) playCue(tutorial.passed ? 'solved' : 'mistake');
     if (tutorial.done) return toMenu();
     cur = tutorial.match;
   } else if (isHost || mode === 'menu') {
@@ -263,7 +267,7 @@ function blended(t) {
 }
 
 function drawHud() {
-  const slot = mySlot(), labels = scoreLabels(cur.score);
+  const slot = mySlot(), labels = scoreLabels(cur.score), cueBefore = $('cue').textContent;
   $('format').textContent = FORMATS[cur.score.format];
   for (const t of [0, 1]) {
     $(`name${t}`).textContent = `${slotName(t * 2)} / ${slotName(t * 2 + 1)}`.replaceAll(' (AI)', '');
@@ -272,6 +276,8 @@ function drawHud() {
     document.querySelector(`#score .t${t}`).classList.toggle('serving', teamOf(cur.server) === t);
   }
   $('cue').textContent = puzzle ? '' : tutorial ? tutorialCue() : cueFor(cur, slot).replace('J or click', touch.on ? 'Drive' : 'J or click');
+  // One soft tick when the ball becomes yours, even if the plan changes its mind for a moment.
+  if ($('cue').textContent === 'Your ball' && cueBefore !== 'Your ball' && performance.now() - readyAt > 1000) { readyAt = performance.now(); playCue('ready'); }
   const me = cur.players[slot], serving = cur.phase === 'serve' && cur.server === slot && !!me.shot;
   $('meter').hidden = !serving;
   if (serving) $('meter').querySelector('b').style.left = `${Math.min(98, me.charge * 100)}%`;
@@ -283,7 +289,7 @@ function drawHud() {
     $('final').textContent = `${sets.map(s => `${s[mine]}–${s[1 - mine]}`).join(', ')}${isHost ? '' : '. Waiting for the host to start another.'}`;
     $('again').hidden = !isHost;
     $('over').hidden = false;
-  } else if (!over) $('over').hidden = true;
+  } else if (!over && !$('over').hidden) { $('over').hidden = true; playCue('start'); }
 }
 
 let last = performance.now(), lag = 0;

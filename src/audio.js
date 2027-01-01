@@ -22,10 +22,22 @@ function tone(from, to, gain, length, delay = 0) {
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + length);
 }
+// Each note: from Hz, to Hz, loudness, length, delay. Good news rises, bad news falls.
+const CUES = {
+  mistake: [[520, 440, 0.35, 0.16], [370, 290, 0.4, 0.3, 0.17]],
+  lost: [[523, 515, 0.3, 0.25], [440, 433, 0.3, 0.25, 0.2], [349, 300, 0.35, 0.6, 0.4]],
+  retry: [[420, 760, 0.3, 0.14]],
+  perfect: [[1319, 1330, 0.16, 0.12], [1760, 1770, 0.16, 0.22, 0.07]],
+  point: [[659, 665, 0.25, 0.16], [880, 888, 0.28, 0.32, 0.12]],
+  game: [[523, 528, 0.25, 0.16], [659, 665, 0.25, 0.16, 0.11], [784, 790, 0.3, 0.45, 0.22]],
+  won: [[523, 528, 0.28, 0.18], [659, 665, 0.28, 0.18, 0.14], [784, 790, 0.28, 0.18, 0.28], [1047, 1055, 0.34, 0.9, 0.42]],
+  solved: [[587, 592, 0.25, 0.14], [740, 746, 0.25, 0.14, 0.1], [1175, 1182, 0.28, 0.5, 0.2]],
+  ready: [[700, 690, 0.12, 0.07]],
+  join: [[587, 592, 0.3, 0.18], [784, 790, 0.3, 0.3, 0.16]],
+  start: [[440, 444, 0.28, 0.14], [880, 888, 0.3, 0.4, 0.18]],
+};
 export function playCue(name) {
-  if (!ctx) return;
-  if (name === 'mistake') { tone(520, 440, 0.35, 0.16); tone(370, 290, 0.4, 0.3, 0.17); }
-  else if (name === 'retry') tone(420, 760, 0.3, 0.14);
+  if (ctx) for (const note of CUES[name] ?? []) tone(...note);
 }
 export function playEvent(e) {
   if (!ctx) return;

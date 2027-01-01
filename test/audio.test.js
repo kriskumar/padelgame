@@ -24,3 +24,10 @@ test('trying again is a rising note', () => {
   notes.length = 0; playCue('retry');
   assert.equal(notes.length, 1); assert.ok(notes[0].to > notes[0].from);
 });
+test('every cue plays, suits a phone speaker, and good news ends higher than it starts', () => {
+  for (const name of ['perfect', 'point', 'game', 'won', 'solved', 'ready', 'join', 'start', 'lost']) {
+    notes.length = 0; playCue(name);
+    assert.ok(notes.length, name); assert.ok(notes.every(n => n.from >= 250), name);
+    if (!['lost', 'ready'].includes(name)) assert.ok(notes.at(-1).to > notes[0].from, name);
+  }
+});

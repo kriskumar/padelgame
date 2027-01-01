@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, isMistake } from '../src/client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, cueSound } from '../src/client.js';
 import { newMatch, IDLE } from '../src/match.js';
 import { createBall } from '../src/physics.js';
 import { onHit, onBallEvent } from '../src/rules.js';
@@ -129,13 +129,24 @@ test('play again recentres the tilt', () => {
 test('Space still presses a focused button, such as Play again', () => {
   assert.match(readFileSync('src/main.js', 'utf8'), /if \(!e\.target\.closest\?\.\('button'\) && \(e\.code === 'Space' \|\| e\.code\.startsWith\('Arrow'\)\)\) e\.preventDefault\(\);/);
 });
-test('a mistake is your mistimed hit, your fault, or a point your team loses', () => {
-  const hit = (player, quality) => ({ type: 'hit', player, quality });
-  assert.equal(isMistake(hit(0, 'scuffed'), 0, 0), true);
-  assert.equal(isMistake(hit(0, 'good'), 0, 0), false);
-  assert.equal(isMistake(hit(1, 'scuffed'), 0, 0), false);
-  assert.equal(isMistake({ type: 'fault' }, 2, 2), true);
-  assert.equal(isMistake({ type: 'fault' }, 2, 0), false);
-  assert.equal(isMistake({ type: 'point', winner: 1 }, 0, 0), true);
-  assert.equal(isMistake({ type: 'point', winner: 1 }, 2, 0), false);
+test('sounds tell you what you got right and wrong', () => {
+  const hit = (player, quality) => ({ type: 'hit', player, quality }), point = (winner, won = 'point') => ({ type: 'point', winner, won });
+  assert.equal(cueSound(hit(0, 'scuffed'), 0, 0), 'mistake');
+  assert.equal(cueSound(hit(0, 'perfect'), 0, 0), 'perfect');
+  assert.equal(cueSound(hit(0, 'good'), 0, 0), null);
+  assert.equal(cueSound(hit(1, 'scuffed'), 0, 0), null);
+  assert.equal(cueSound(hit(1, 'perfect'), 0, 0), null);
+  assert.equal(cueSound({ type: 'fault' }, 2, 2), 'mistake');
+  assert.equal(cueSound({ type: 'fault' }, 2, 0), null);
+  assert.equal(cueSound(point(1), 0, 0), 'mistake');
+  assert.equal(cueSound(point(1), 2, 0), 'point');
+  assert.equal(cueSound(point(0, 'game'), 1, 0), 'game');
+  assert.equal(cueSound(point(0, 'set'), 1, 0), 'game');
+  assert.equal(cueSound(point(0, 'match'), 1, 0), 'won');
+  assert.equal(cueSound(point(1, 'match'), 1, 0), 'lost');
+  assert.equal(cueSound({ type: 'floor' }, 0, 0), null);
+});
+test('on a phone held sideways the shots stack in two columns beside the court', () => {
+  const css = readFileSync('style.css', 'utf8').match(/@media \(orientation:landscape\) and \(max-height:480px\) \{([\s\S]*?)\n\}/)?.[1];
+  assert.match(css ?? '', /#shots \{[^}]*repeat\(2,/);
 });

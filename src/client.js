@@ -49,8 +49,15 @@ export function readInput(keys, mouse, side, touch = null) {
   };
 }
 
-export const isMistake = (e, slot, server) => (e.type === 'hit' && e.player === slot && e.quality === 'scuffed')
-  || (e.type === 'fault' && server === slot) || (e.type === 'point' && e.winner !== teamOf(slot));
+/** Which feedback sound an event deserves for the player in `slot`, if any. */
+export function cueSound(e, slot, server) {
+  if (e.type === 'hit' && e.player === slot) return { perfect: 'perfect', scuffed: 'mistake' }[e.quality] ?? null;
+  if (e.type === 'fault' && server === slot) return 'mistake';
+  if (e.type !== 'point') return null;
+  const mine = e.winner === teamOf(slot);
+  if (e.won === 'match') return mine ? 'won' : 'lost';
+  return !mine ? 'mistake' : e.won === 'point' ? 'point' : 'game';
+}
 
 export function cueFor(m, slot) {
   if (m.phase === 'serve') {
