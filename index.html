@@ -6,11 +6,24 @@
 <title>Vidrio Padel</title>
 <meta name="description" content="Realistic 2v2 padel in your browser. Share a link to play with friends.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d9ec3d'/><path d='M5 9q11 7 22 0M5 23q11-7 22 0' fill='none' stroke='white' stroke-width='2'/></svg>">
-<link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{
-  "three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
-  "trystero":"https://esm.run/trystero@0.25.4"
-}}</script>
+<link rel="stylesheet" href="style.css?v=fcdacedfa2">
+<script type="importmap">{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
+    "trystero": "https://esm.run/trystero@0.25.4",
+    "./src/ai.js": "./src/ai.js?v=fcdacedfa2",
+    "./src/audio.js": "./src/audio.js?v=fcdacedfa2",
+    "./src/client.js": "./src/client.js?v=fcdacedfa2",
+    "./src/match.js": "./src/match.js?v=fcdacedfa2",
+    "./src/net.js": "./src/net.js?v=fcdacedfa2",
+    "./src/physics.js": "./src/physics.js?v=fcdacedfa2",
+    "./src/pose.js": "./src/pose.js?v=fcdacedfa2",
+    "./src/puzzles.js": "./src/puzzles.js?v=fcdacedfa2",
+    "./src/rules.js": "./src/rules.js?v=fcdacedfa2",
+    "./src/scene.js": "./src/scene.js?v=fcdacedfa2",
+    "./src/tutorial.js": "./src/tutorial.js?v=fcdacedfa2"
+  }
+}</script>
 </head>
 <body>
 <canvas id="court" aria-label="Padel court"></canvas>
@@ -79,6 +92,6 @@
   <button id="again" class="primary">Play again</button>
   <button id="exit" class="quiet">Main menu</button>
 </section>
-<script type="module" src="src/main.js"></script>
+<script type="module" src="src/main.js?v=fcdacedfa2"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-reporter=dot",
+    "stamp": "node scripts/stamp.js",
     "start": "python3 -m http.server 8080 --bind 127.0.0.1"
   }
 }

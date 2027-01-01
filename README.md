@@ -8,3 +8,5 @@ Plain HTML and JavaScript with no build step. Online matches are peer to peer: t
 - Test it: `npm test`
 
 The coaching ideas behind the puzzles, with sources, are in [strategy.md](strategy.md).
+
+After changing anything in `src/` or `style.css`, run `npm run stamp` before committing. It versions the file addresses so caches never mix old and new code.
