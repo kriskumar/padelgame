@@ -153,3 +153,8 @@ test('on a phone held sideways the shots stack in two columns beside the court',
 test('there is one sound button, outside the menu and match screens so it is always there', () => {
   assert.match(readFileSync('index.html', 'utf8'), /<\/section>\n<button id="sound" aria-label="Sound" aria-pressed="true">/);
 });
+test('the puzzle coach is Coach M, so Martin is only a player', () => {
+  const html = readFileSync('index.html', 'utf8');
+  assert.match(html, /Coach M freezes a point/);
+  assert.doesNotMatch(html + readFileSync('strategy.md', 'utf8'), /Coach Martin/);
+});

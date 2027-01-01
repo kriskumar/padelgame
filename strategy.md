@@ -1,6 +1,6 @@
 # Padel strategy: the basics
 
-What beginner and club-level coaching sources agree on, written up as the basis for Coach Martin's puzzles. Most of this is coaching opinion, not rulebook text. Numbers in brackets point to the sources at the end.
+What beginner and club-level coaching sources agree on, written up as the basis for Coach M's puzzles. Most of this is coaching opinion, not rulebook text. Numbers in brackets point to the sources at the end.
 
 ## The five ideas behind everything
 
