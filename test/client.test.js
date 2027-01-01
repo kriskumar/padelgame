@@ -150,3 +150,6 @@ test('on a phone held sideways the shots stack in two columns beside the court',
   const css = readFileSync('style.css', 'utf8').match(/@media \(orientation:landscape\) and \(max-height:480px\) \{([\s\S]*?)\n\}/)?.[1];
   assert.match(css ?? '', /#shots \{[^}]*repeat\(2,/);
 });
+test('there is one sound button, outside the menu and match screens so it is always there', () => {
+  assert.match(readFileSync('index.html', 'utf8'), /<\/section>\n<button id="sound" aria-label="Sound" aria-pressed="true">/);
+});

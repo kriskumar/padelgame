@@ -7,7 +7,7 @@ import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAng
 import { newTutorial, stepTutorial, LESSONS } from './tutorial.js';
 import { PUZZLES, CATEGORIES, newPuzzle, playShot, standAt, stepPuzzle, solve } from './puzzles.js';
 import { createScene } from './scene.js';
-import { playEvent, playCue, unlockAudio } from './audio.js';
+import { playEvent, playCue, unlockAudio, setMuted } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const APP_ID = 'vidrio-padel-v1';
@@ -388,6 +388,14 @@ $('court').addEventListener('pointerdown', e => { if (e.pointerType === 'touch')
 addEventListener('pointerup', () => { mouse.button = null; });
 addEventListener('contextmenu', e => { if (mode === 'play') e.preventDefault(); });
 for (const type of ['pointerdown', 'pointerup', 'keydown']) addEventListener(type, unlockAudio);
+
+function setSound(on) { setMuted(!on); $('sound').setAttribute('aria-pressed', String(on)); }
+try { setSound(localStorage.getItem('sound') !== 'off'); } catch { /* storage blocked */ }
+$('sound').onclick = e => {
+  const on = $('sound').getAttribute('aria-pressed') !== 'true';
+  e.currentTarget.blur(); setSound(on);
+  try { localStorage.setItem('sound', on ? 'on' : 'off'); } catch { /* storage blocked */ }
+};
 
 for (const id of ['name', 'level', 'length']) {
   try { const v = localStorage.getItem(id); if (v !== null) $(id).value = v; } catch { /* storage blocked */ }

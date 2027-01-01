@@ -1,5 +1,6 @@
 // Small synthesised sounds, so there are no audio files to load.
-let ctx, noise;
+let ctx, noise, muted = false;
+export const setMuted = value => { muted = value; };
 export function unlockAudio() {
   ctx ??= new AudioContext();
   ctx.resume();
@@ -37,10 +38,10 @@ const CUES = {
   start: [[440, 444, 0.28, 0.14], [880, 888, 0.3, 0.4, 0.18]],
 };
 export function playCue(name) {
-  if (ctx) for (const note of CUES[name] ?? []) tone(...note);
+  if (ctx && !muted) for (const note of CUES[name] ?? []) tone(...note);
 }
 export function playEvent(e) {
-  if (!ctx) return;
+  if (!ctx || muted) return;
   if (e.type === 'hit') {
     const power = Math.min(1, e.speed / 110);
     tone(320 + 160 * power, 130, 0.25 + 0.35 * power, 0.09); burst(1500, 1, 0.3 + 0.5 * power, 0.05);
