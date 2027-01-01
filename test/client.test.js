@@ -1,0 +1,84 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector } from '../src/client.js';
+import { newMatch, IDLE } from '../src/match.js';
+import { createBall } from '../src/physics.js';
+import { onHit, onBallEvent } from '../src/rules.js';
+import { packState } from '../src/net.js';
+
+const keys = (...k) => new Set(k);
+function rally() {
+  const m = newMatch(1);
+  onHit(m.rally, 0); onBallEvent(m.rally, { type: 'floor', x: -2, y: 0, z: -5 }); onHit(m.rally, 2);
+  m.phase = 'rally'; m.ball = createBall({ x: 2.5, y: 1.5, z: -5 }, { x: 0, y: 4, z: 14 });
+  Object.assign(m.players[0], { x: 2.4, z: 7 }); Object.assign(m.players[1], { x: -2.4, z: 7 });
+  return m;
+}
+
+test('keys move the player relative to their own camera', () => {
+  const near = readInput(keys('KeyW', 'KeyD'), null, 1);
+  assert.deepEqual([near.mx, near.mz], [1, -1]);
+  const far = readInput(keys('ArrowUp', 'ArrowRight'), null, -1);
+  assert.deepEqual([far.mx, far.mz], [-1, 1]);
+});
+
+test('shot keys and mouse buttons select shots; mouse position aims', () => {
+  assert.equal(readInput(keys('KeyK'), null, 1).shot, 'lob');
+  assert.equal(readInput(keys('Space'), null, 1).shot, 'smash');
+  assert.equal(readInput(keys('KeyO'), null, 1).shot, 'bandeja');
+  const m = readInput(keys(), { button: 0, aim: { x: 1, z: -5 } }, 1);
+  assert.equal(m.shot, 'drive'); assert.deepEqual(m.aim, { x: 1, z: -5 });
+  assert.equal(readInput(keys(), { button: 2, aim: null }, 1).shot, 'lob');
+  assert.equal(readInput(keys(), null, 1).shot, null);
+});
+
+test('mouse aiming is ignored on your own side of the net', () => {
+  assert.equal(readInput(keys(), { button: 0, aim: { x: 1, z: 5 } }, 1).aim, null);
+});
+
+test('cues tell you whose ball it is', () => {
+  const m = rally();
+  assert.equal(cueFor(m, 0), 'Your ball'); assert.equal(cueFor(m, 1), "Partner's ball"); assert.equal(cueFor(m, 2), '');
+  assert.match(cueFor(newMatch(1), 0), /serve/i);
+  assert.equal(cueFor(newMatch(1), 2), 'You receive');
+});
+
+test('landing marker shows the next bounce', () => {
+  const spot = landingSpot(rally().ball);
+  assert.ok(spot.z > 0 && spot.z < 10 && Math.abs(spot.x - 2.5) < 0.3);
+});
+
+test('timing ring is only lit when the ball is yours to hit', () => {
+  const m = rally();
+  assert.equal(timing(m, 0), null);
+  m.ball = createBall({ x: 2.6, y: 1, z: 6.7 });
+  assert.equal(timing(m, 0), 'perfect');
+  m.rally.lastHit = 0;
+  assert.equal(timing(m, 0), null);
+});
+
+test('guest view fades corrections in instead of snapping', () => {
+  const m = rally(), g = new GuestView();
+  g.update(packState(m), 0, []);
+  const before = g.view.ball.x;
+  m.ball.x += 1;
+  g.update(packState(m), 0, []);
+  assert.ok(Math.abs(g.view.ball.x - before) < 0.4);
+  for (let i = 0; i < 40; i++) g.update(packState(m), 0, []);
+  assert.ok(Math.abs(g.view.ball.x - m.ball.x) < 0.02);
+  assert.ok(IDLE);
+});
+
+test('touch stick is analog, has a dead zone, and tops out at full speed', () => {
+  assert.deepEqual(stickVector({ x: 100, y: 100 }, { x: 103, y: 100 }), { right: 0, back: 0 });
+  const half = stickVector({ x: 100, y: 100 }, { x: 100, y: 75 });
+  assert.ok(half.back < -0.3 && half.back > -0.8 && half.right === 0);
+  const full = stickVector({ x: 0, y: 0 }, { x: 300, y: 300 });
+  assert.ok(Math.abs(Math.hypot(full.right, full.back) - 1) < 1e-9);
+});
+
+test('touch moves, aims and shoots relative to your own camera', () => {
+  const t = { right: 0.5, back: -1, shot: 'lob' };
+  assert.deepEqual(readInput(keys(), null, 1, t), { mx: 0.5, mz: -1, shot: 'lob', aim: null });
+  assert.deepEqual(readInput(keys(), null, -1, t), { mx: -0.5, mz: 1, shot: 'lob', aim: null });
+});
