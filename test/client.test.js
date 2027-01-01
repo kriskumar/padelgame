@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, startTab } from '../src/client.js';
+import { readFileSync } from 'node:fs';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab } from '../src/client.js';
 import { newMatch, IDLE } from '../src/match.js';
 import { createBall } from '../src/physics.js';
 import { onHit, onBallEvent } from '../src/rules.js';
@@ -86,4 +87,38 @@ test('touch moves, aims and shoots relative to your own camera', () => {
 test('the menu opens on puzzles, but an invite link opens on play', () => {
   assert.equal(startTab('https://a.github.io/padelgame/'), 'puzzleTab');
   assert.equal(startTab('https://a.github.io/padelgame/?room=XQ4KZ4'), 'playTab');
+});
+test('the four players are Justin, Erik, Pedro and Martin', () => {
+  const names = readFileSync('src/main.js', 'utf8').match(/AI_NAMES = \[(.*?)\]/)[1];
+  assert.equal(names, "'Justin', 'Erik', 'Pedro', 'Martin'");
+});
+test('a solo player who leaves the name blank is Justin', () => {
+  assert.match(readFileSync('src/main.js', 'utf8'), /hostSession\(SOLO_ROOM, 'me', \$\('name'\)\.value\.trim\(\) \|\| AI_NAMES\[0\]\)/);
+});
+
+const near = (a, b) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+test('tilt reads the same lean in portrait and both landscapes', () => {
+  // Held at 45 degrees: portrait, top of the phone to the left, top of the phone to the right.
+  for (const [beta, gamma, angle] of [[45, 0, 0], [0, -45, 90], [0, 45, -90], [0, 45, 270]]) {
+    const t = tiltAngles({ beta, gamma }, angle);
+    near(t.pitch, 45); near(t.roll, 0);
+  }
+  near(tiltAngles({ beta: 0, gamma: 20 }, 0).roll, 20);
+  near(tiltAngles({ beta: -20, gamma: 0 }, 90).roll, -20);
+  near(tiltAngles({ beta: 20, gamma: 0 }, -90).roll, -20);
+});
+test('tilt runs the way you lean from how you were holding the phone', () => {
+  const rest = { roll: 2, pitch: 40 };
+  assert.deepEqual(tiltVector(rest, { roll: 4, pitch: 41 }), { right: 0, back: 0 });
+  const right = tiltVector(rest, { roll: 12, pitch: 40 });
+  assert.ok(right.right > 0.3 && right.right < 0.8 && right.back === 0);
+  assert.ok(tiltVector(rest, { roll: 2, pitch: 28 }).back < 0, 'top edge away runs to the net');
+  const full = tiltVector(rest, { roll: 60, pitch: 80 });
+  near(Math.hypot(full.right, full.back), 1);
+  assert.ok(tiltVector({ roll: 0, pitch: 175 }, { roll: 0, pitch: -175 }).back > 0, 'no jump past upside down');
+});
+test('the thumb stick is drawn before it is touched', () => {
+  const html = readFileSync('index.html', 'utf8');
+  assert.match(html, /<div id="stick" class="rest"><i><\/i>/);
+  assert.match(html, /<button id="tilt"[^>]*aria-pressed="false"[^>]*>/);
 });

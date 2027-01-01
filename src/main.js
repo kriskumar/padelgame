@@ -3,7 +3,7 @@ import { newMatch, stepMatch, cleanInput, TICK } from './match.js';
 import { aiInput, aiLevel } from './ai.js';
 import { teamOf, sideOf, scoreLabels, FORMATS } from './rules.js';
 import { hostSession, guestSession, newRoomCode, roomFromUrl } from './net.js';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, startTab } from './client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab } from './client.js';
 import { newTutorial, stepTutorial, LESSONS } from './tutorial.js';
 import { PUZZLES, CATEGORIES, newPuzzle, playShot, standAt, stepPuzzle, solve } from './puzzles.js';
 import { createScene } from './scene.js';
@@ -12,11 +12,12 @@ import { playEvent, unlockAudio } from './audio.js';
 const $ = id => document.getElementById(id);
 const APP_ID = 'vidrio-padel-v1';
 const SOLO_ROOM = { makeAction: () => ({ send() {} }), leave() {} };
-const AI_NAMES = ['Vega', 'Costa', 'Lima', 'Soler'];
+const AI_NAMES = ['Justin', 'Erik', 'Pedro', 'Martin'];
 
 const scene = createScene($('court'));
 const keys = new Set(), mouse = { button: null, aim: null, active: false };
 const touch = { on: false, right: 0, back: 0, shot: null, stickId: null, start: null };
+const tilt = { on: false, rest: null, angle: 0, right: 0, back: 0 };
 let tutorial = null;
 let puzzle = null, puzzleAim = null, settled = 0;
 let mode = 'menu';         // menu | lobby | play
@@ -53,7 +54,7 @@ function startMatch() {
 }
 
 function playSolo() {
-  session = hostSession(SOLO_ROOM, 'me', $('name').value); isHost = true;
+  session = hostSession(SOLO_ROOM, 'me', $('name').value.trim() || AI_NAMES[0]); isHost = true;
   startMatch();
 }
 
@@ -150,7 +151,7 @@ function tutorialCue() {
   if (tutorial.passed) return tutorial.lesson === LESSONS.length - 1 ? 'That is padel. You are ready to play.' : 'Nice. Next one.';
   if (tutorial.note) return tutorial.note;
   return {
-    move: touch.on ? 'Drag your left thumb to run to the marker' : 'Run to the marker with WASD or the arrow keys',
+    move: tilt.on ? 'Tilt your phone to run to the marker' : touch.on ? 'Drag your left thumb to run to the marker' : 'Run to the marker with WASD or the arrow keys',
     serve: `To serve, ${shotHow()} and let go in the green`,
     timing: `To hit, ${shotHow()} and let go when your ring turns green`,
     glass: `Let it bounce and come back off the glass, then hit it`,
@@ -218,7 +219,8 @@ function handleEvent(e) {
 
 function currentInput() {
   const side = sideOf(teamOf(mySlot()));
-  return cleanInput(readInput(keys, mouse.active ? mouse : { button: mouse.button, aim: null }, side, touch));
+  const thumb = tilt.on && touch.stickId === null ? { ...touch, right: tilt.right, back: tilt.back } : touch;
+  return cleanInput(readInput(keys, mouse.active ? mouse : { button: mouse.button, aim: null }, side, thumb));
 }
 
 function tick() {
@@ -324,13 +326,14 @@ addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); mouse.button = null; touch.shot = null; dropStick(); });
 // Touch: the left part of the screen is a thumb stick; shots are buttons you hold and release.
 function useTouch() { touch.on = true; if (mode === 'play') $('touch').hidden = false; document.body.classList.add('touch'); }
-function dropStick() { touch.stickId = null; touch.right = touch.back = 0; $('stick').hidden = true; }
+function dropStick() { touch.stickId = null; touch.right = touch.back = 0; $('stick').className = 'rest'; $('stick').style.left = $('stick').style.top = $('stick').firstElementChild.style.transform = ''; }
 $('court').addEventListener('pointerdown', e => {
   if (e.pointerType !== 'touch') return;
   useTouch();
   if (mode !== 'play' || puzzle || touch.stickId !== null) return;
+  tilt.rest = null; // touching the court also recentres the tilt
   touch.stickId = e.pointerId; touch.start = { x: e.clientX, y: e.clientY };
-  $('stick').style.left = `${e.clientX}px`; $('stick').style.top = `${e.clientY}px`; $('stick').hidden = false;
+  $('stick').style.left = `${e.clientX}px`; $('stick').style.top = `${e.clientY}px`; $('stick').className = '';
   $('stick').firstElementChild.style.transform = '';
 });
 addEventListener('pointermove', e => {
@@ -345,6 +348,28 @@ for (const b of document.querySelectorAll('#shots button')) {
   b.onpointerdown = e => { if (puzzle) return; e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } mouse.active = false; touch.shot = b.dataset.shot; b.classList.add('down'); };
   b.onpointerup = b.onpointercancel = () => { if (touch.shot === b.dataset.shot) touch.shot = null; b.classList.remove('down'); };
 }
+// Tilt: lean the phone to run. However it is held when play starts counts as standing still.
+function onTilt(e) {
+  if (e.beta === null || e.gamma === null) return;
+  const angle = window.orientation ?? screen.orientation?.angle ?? 0, now = tiltAngles(e, angle);
+  if (mode !== 'play' || touch.stickId !== null || angle !== tilt.angle) tilt.rest = null;
+  tilt.angle = angle; tilt.rest ??= now;
+  Object.assign(tilt, tiltVector(tilt.rest, now));
+}
+function setTilt(on) {
+  tilt.on = on; tilt.rest = null; tilt.right = tilt.back = 0;
+  (on ? addEventListener : removeEventListener)('deviceorientation', onTilt);
+  $('tilt').setAttribute('aria-pressed', String(on)); $('tilt').textContent = `Tilt to move: ${on ? 'on' : 'off'}`;
+  document.body.classList.toggle('tilting', on);
+}
+$('tilt').onclick = async () => {
+  $('error').textContent = '';
+  if (tilt.on) return setTilt(false);
+  let allowed = 'denied';
+  try { allowed = await (window.DeviceOrientationEvent?.requestPermission?.() ?? (window.DeviceOrientationEvent ? 'granted' : 'denied')); } catch { /* refused */ }
+  if (allowed === 'granted') setTilt(true);
+  else $('error').textContent = 'Tilt needs motion access. Close and reopen your browser to be asked again, or use the thumb stick.';
+};
 if (matchMedia('(pointer: coarse)').matches) useTouch();
 
 addEventListener('pointermove', e => { if (e.pointerType === 'touch') return; mouse.aim = scene.groundAt(e.clientX, e.clientY); });

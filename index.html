@@ -6,22 +6,22 @@
 <title>Vidrio Padel</title>
 <meta name="description" content="Realistic 2v2 padel in your browser. Share a link to play with friends.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23d9ec3d'/><path d='M5 9q11 7 22 0M5 23q11-7 22 0' fill='none' stroke='white' stroke-width='2'/></svg>">
-<link rel="stylesheet" href="style.css?v=fcdacedfa2">
+<link rel="stylesheet" href="style.css?v=3370855725">
 <script type="importmap">{
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js",
     "trystero": "https://esm.run/trystero@0.25.4",
-    "./src/ai.js": "./src/ai.js?v=fcdacedfa2",
-    "./src/audio.js": "./src/audio.js?v=fcdacedfa2",
-    "./src/client.js": "./src/client.js?v=fcdacedfa2",
-    "./src/match.js": "./src/match.js?v=fcdacedfa2",
-    "./src/net.js": "./src/net.js?v=fcdacedfa2",
-    "./src/physics.js": "./src/physics.js?v=fcdacedfa2",
-    "./src/pose.js": "./src/pose.js?v=fcdacedfa2",
-    "./src/puzzles.js": "./src/puzzles.js?v=fcdacedfa2",
-    "./src/rules.js": "./src/rules.js?v=fcdacedfa2",
-    "./src/scene.js": "./src/scene.js?v=fcdacedfa2",
-    "./src/tutorial.js": "./src/tutorial.js?v=fcdacedfa2"
+    "./src/ai.js": "./src/ai.js?v=3370855725",
+    "./src/audio.js": "./src/audio.js?v=3370855725",
+    "./src/client.js": "./src/client.js?v=3370855725",
+    "./src/match.js": "./src/match.js?v=3370855725",
+    "./src/net.js": "./src/net.js?v=3370855725",
+    "./src/physics.js": "./src/physics.js?v=3370855725",
+    "./src/pose.js": "./src/pose.js?v=3370855725",
+    "./src/puzzles.js": "./src/puzzles.js?v=3370855725",
+    "./src/rules.js": "./src/rules.js?v=3370855725",
+    "./src/scene.js": "./src/scene.js?v=3370855725",
+    "./src/tutorial.js": "./src/tutorial.js?v=3370855725"
   }
 }</script>
 </head>
@@ -44,7 +44,7 @@
   <div id="meter" hidden><i></i><b></b></div>
   <div id="help"><kbd>WASD</kbd> move and aim <kbd>J</kbd> drive <kbd>K</kbd> lob <kbd>L</kbd> slice <kbd>I</kbd> víbora <kbd>O</kbd> bandeja <kbd>Space</kbd> smash <kbd>U</kbd> drop</div>
   <div id="touch" hidden>
-    <div id="stick" hidden><i></i></div>
+    <div id="stick" class="rest"><i></i><span>Drag to move</span></div>
     <div id="shots">
       <button data-shot="drop">Drop</button><button data-shot="bandeja">Bandeja</button><button data-shot="vibora">Víbora</button><button data-shot="smash">Smash</button>
       <button data-shot="slice">Slice</button><button data-shot="lob">Lob</button><button data-shot="drive">Drive</button>
@@ -66,6 +66,7 @@
     <label>Opponents <select id="level"><option value="easy">Easy</option><option value="normal" selected>Normal</option><option value="hard">Hard</option></select></label>
     <label>Match length <select id="length"><option value="five">First to 5</option><option value="set">One set</option><option value="match">Best of 3 sets</option></select></label>
   </div>
+  <button id="tilt" aria-pressed="false">Tilt to move: off</button>
   <button id="solo" class="primary">Play now</button>
   <button id="host">Play with friends</button>
   <button id="learn" class="quiet">Learn to play</button>
@@ -92,6 +93,6 @@
   <button id="again" class="primary">Play again</button>
   <button id="exit" class="quiet">Main menu</button>
 </section>
-<script type="module" src="src/main.js?v=fcdacedfa2"></script>
+<script type="module" src="src/main.js?v=3370855725"></script>
 </body>
 </html>

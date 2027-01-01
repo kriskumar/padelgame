@@ -20,6 +20,22 @@ export function stickVector(start, now) {
   return { right: dx * k, back: dy * k };
 }
 
+const TILT_FULL = 20, TILT_DEAD = 4, RAD = Math.PI / 180;
+/** How a phone is held, in degrees on the screen as it is turned now. roll: right edge down. pitch: 0 flat, 90 upright. */
+export function tiltAngles({ beta, gamma }, screenAngle) {
+  const b = beta * RAD, g = gamma * RAD, a = screenAngle * RAD;
+  const x = -Math.cos(b) * Math.sin(g), y = Math.sin(b), z = Math.cos(b) * Math.cos(g); // straight up, as the phone sees it
+  const right = x * Math.cos(a) - y * Math.sin(a), top = x * Math.sin(a) + y * Math.cos(a);
+  return { roll: -Math.asin(Math.max(-1, Math.min(1, right))) / RAD, pitch: Math.atan2(top, z) / RAD };
+}
+/** Lean from the resting hold, as -1..1 like the thumb stick. */
+export function tiltVector(rest, now) {
+  const dx = now.roll - rest.roll, dy = (now.pitch - rest.pitch + 540) % 360 - 180, d = Math.hypot(dx, dy);
+  if (d < TILT_DEAD) return { right: 0, back: 0 };
+  const k = Math.min(1, d / TILT_FULL) / d;
+  return { right: dx * k, back: dy * k };
+}
+
 /** side is +1 for the near team and -1 for the far team, whose camera is turned around. */
 export function readInput(keys, mouse, side, touch = null) {
   const down = (...codes) => (codes.some(c => keys.has(c)) ? 1 : 0);

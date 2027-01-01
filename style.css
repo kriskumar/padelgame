@@ -54,6 +54,10 @@ kbd { font:inherit; font-weight:700; margin-left:8px; } kbd:first-child { margin
 #touch button { pointer-events:auto; touch-action:none; }
 #stick { position:absolute; width:110px; height:110px; margin:-55px 0 0 -55px; border-radius:50%; border:2px solid #fff9; background:#1d2b2a33; }
 #stick i { position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px; border-radius:50%; background:#fbf4e6d9; }
+#stick span { position:absolute; top:100%; left:50%; transform:translateX(-50%); padding-top:4px; font-size:13px; white-space:nowrap; color:#fff; text-shadow:0 1px 3px #000a; }
+#stick:not(.rest) span, body.puzzling #stick, body.tilting #stick.rest { display:none; }
+#stick.rest { left:calc(85px + env(safe-area-inset-left)); bottom:calc(40px + env(safe-area-inset-bottom)); opacity:.75; }
+#tilt { display:none; } body.touch #tilt { display:block; } #tilt[aria-pressed=true] { background:var(--ink); color:var(--cream); }
 #shots { position:absolute; right:calc(14px + env(safe-area-inset-right)); bottom:calc(16px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(4,58px); gap:8px; }
 #shots [data-shot=drive] { grid-column:span 2; }
 #shots button { height:60px; padding:0; font-size:13px; border:0; background:#fbf4e6e0; }
@@ -71,5 +75,5 @@ body.playing { -webkit-user-select:none; user-select:none; -webkit-touch-callout
   #shots { gap:6px; } #shots button { height:48px; font-size:12px; }
 }
 @media (max-width:820px) { #help { display:none; } }
-@media (max-width:620px) { #coach { left:10px; top:54px; width:calc(100vw - 20px); padding:10px 12px; gap:5px; font-size:14px; line-height:1.35; } #coach button { padding:6px 11px; } body.puzzling #leave { top:8px; right:10px; padding:6px 12px; } #cue { top:134px; white-space:normal; width:max-content; max-width:90vw; } #toast { top:220px; white-space:normal; width:90vw; } body.touch #meter { top:190px; } }
+@media (max-width:620px) { #stick.rest { bottom:calc(180px + env(safe-area-inset-bottom)); } #coach { left:10px; top:54px; width:calc(100vw - 20px); padding:10px 12px; gap:5px; font-size:14px; line-height:1.35; } #coach button { padding:6px 11px; } body.puzzling #leave { top:8px; right:10px; padding:6px 12px; } #cue { top:134px; white-space:normal; width:max-content; max-width:90vw; } #toast { top:220px; white-space:normal; width:90vw; } body.touch #meter { top:190px; } }
 @media (prefers-reduced-motion:reduce) { #toast { transition:none; } }
