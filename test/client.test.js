@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab } from '../src/client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, isMistake } from '../src/client.js';
 import { newMatch, IDLE } from '../src/match.js';
 import { createBall } from '../src/physics.js';
 import { onHit, onBallEvent } from '../src/rules.js';
@@ -121,4 +121,21 @@ test('the thumb stick is drawn before it is touched', () => {
   const html = readFileSync('index.html', 'utf8');
   assert.match(html, /<div id="stick" class="rest"><i><\/i>/);
   assert.match(html, /<button id="tilt"[^>]*aria-pressed="false"[^>]*>/);
+});
+test('play again recentres the tilt', () => {
+  const body = readFileSync('src/main.js', 'utf8').match(/function startMatch\(\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(body, /tilt\.rest = null;/);
+});
+test('Space still presses a focused button, such as Play again', () => {
+  assert.match(readFileSync('src/main.js', 'utf8'), /if \(!e\.target\.closest\?\.\('button'\) && \(e\.code === 'Space' \|\| e\.code\.startsWith\('Arrow'\)\)\) e\.preventDefault\(\);/);
+});
+test('a mistake is your mistimed hit, your fault, or a point your team loses', () => {
+  const hit = (player, quality) => ({ type: 'hit', player, quality });
+  assert.equal(isMistake(hit(0, 'scuffed'), 0, 0), true);
+  assert.equal(isMistake(hit(0, 'good'), 0, 0), false);
+  assert.equal(isMistake(hit(1, 'scuffed'), 0, 0), false);
+  assert.equal(isMistake({ type: 'fault' }, 2, 2), true);
+  assert.equal(isMistake({ type: 'fault' }, 2, 0), false);
+  assert.equal(isMistake({ type: 'point', winner: 1 }, 0, 0), true);
+  assert.equal(isMistake({ type: 'point', winner: 1 }, 2, 0), false);
 });

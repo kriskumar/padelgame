@@ -49,6 +49,9 @@ export function readInput(keys, mouse, side, touch = null) {
   };
 }
 
+export const isMistake = (e, slot, server) => (e.type === 'hit' && e.player === slot && e.quality === 'scuffed')
+  || (e.type === 'fault' && server === slot) || (e.type === 'point' && e.winner !== teamOf(slot));
+
 export function cueFor(m, slot) {
   if (m.phase === 'serve') {
     if (m.server === slot) return 'Hold J or click to serve, release in the green';

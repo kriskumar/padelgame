@@ -16,11 +16,16 @@ function burst(freq, q, gain, length, type = 'bandpass') {
   src.connect(f).connect(g).connect(ctx.destination);
   src.start(t, Math.random()); src.stop(t + length);
 }
-function tone(from, to, gain, length) {
-  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+function tone(from, to, gain, length, delay = 0) {
+  const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + delay;
   o.frequency.setValueAtTime(from, t); o.frequency.exponentialRampToValueAtTime(to, t + length);
   g.gain.setValueAtTime(gain, t); g.gain.exponentialRampToValueAtTime(0.001, t + length);
   o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + length);
+}
+export function playCue(name) {
+  if (!ctx) return;
+  if (name === 'mistake') { tone(520, 440, 0.35, 0.16); tone(370, 290, 0.4, 0.3, 0.17); }
+  else if (name === 'retry') tone(420, 760, 0.3, 0.14);
 }
 export function playEvent(e) {
   if (!ctx) return;

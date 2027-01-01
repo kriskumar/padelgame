@@ -3,11 +3,11 @@ import { newMatch, stepMatch, cleanInput, TICK } from './match.js';
 import { aiInput, aiLevel } from './ai.js';
 import { teamOf, sideOf, scoreLabels, FORMATS } from './rules.js';
 import { hostSession, guestSession, newRoomCode, roomFromUrl } from './net.js';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab } from './client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, tiltAngles, tiltVector, startTab, isMistake } from './client.js';
 import { newTutorial, stepTutorial, LESSONS } from './tutorial.js';
 import { PUZZLES, CATEGORIES, newPuzzle, playShot, standAt, stepPuzzle, solve } from './puzzles.js';
 import { createScene } from './scene.js';
-import { playEvent, unlockAudio } from './audio.js';
+import { playEvent, playCue, unlockAudio } from './audio.js';
 
 const $ = id => document.getElementById(id);
 const APP_ID = 'vidrio-padel-v1';
@@ -50,7 +50,7 @@ function toMenu(error = '') {
 
 function startMatch() {
   match = newMatch(freshSeed(), $('length').value); prev = null; cur = match; outbox = [];
-  mode = 'play'; session.start(); show(null);
+  tilt.rest = null; mode = 'play'; session.start(); show(null);
 }
 
 function playSolo() {
@@ -100,7 +100,8 @@ function drawPuzzleList() {
   }));
 }
 
-function coachSays(title, text, { hint = false, retry = false, next = false, stand = false }) {
+function coachSays(title, text, { hint = false, retry = false, next = false, stand = false, failed = false }) {
+  $('coach').classList.toggle('failed', failed); $('retry').classList.toggle('primary', failed);
   $('stand').hidden = !stand;
   $('coachTitle').textContent = title; $('coachText').textContent = text;
   $('hint').hidden = !hint; $('retry').hidden = !retry; $('next').hidden = !next;
@@ -143,7 +144,8 @@ function tickPuzzle() {
   const { solved, text } = puzzle.result, last = puzzle.index === PUZZLES.length - 1;
   if (solved) savedPuzzles(puzzle.spec.id);
   $('next').textContent = last ? 'All puzzles' : 'Next puzzle';
-  coachSays(solved ? 'Solved' : 'Not this time', text, { hint: !solved, retry: true, next: solved });
+  if (!solved) playCue('mistake');
+  coachSays(solved ? 'Solved' : 'Not quite. Try again!', text, { hint: !solved, retry: true, next: solved, failed: !solved });
 }
 
 const shotHow = () => (touch.on ? 'hold Drive' : 'hold J');
@@ -208,6 +210,7 @@ function drawLobby() {
 function handleEvent(e) {
   if (!e || typeof e.type !== 'string') return;
   if (mode === 'play') playEvent(e);
+  if (mode === 'play' && !tutorial && !puzzle && isMistake(e, mySlot(), cur.server)) playCue('mistake');
   if (e.type === 'hit' && [0, 1, 2, 3].includes(e.player)) {
     scene.onHit(e);
     if (mode === 'play' && e.player === mySlot()) toast(`${{ perfect: 'Perfect', good: 'Good', scuffed: 'Mistimed' }[e.quality] ?? ''} ${Math.round(e.speed)} km/h`, 700);
@@ -228,7 +231,9 @@ function tick() {
   if (puzzle) tickPuzzle();
   else if (tutorial) {
     prev = structuredClone(tutorial.match);
+    const waiting = tutorial.wait;
     stepTutorial(tutorial, currentInput()).forEach(handleEvent);
+    if (!waiting && tutorial.wait && !tutorial.passed) playCue('mistake');
     if (tutorial.done) return toMenu();
     cur = tutorial.match;
   } else if (isHost || mode === 'menu') {
@@ -309,7 +314,7 @@ function frame(now) {
 
 addEventListener('keydown', e => {
   if (mode !== 'play') return;
-  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+  if (!e.target.closest?.('button') && (e.code === 'Space' || e.code.startsWith('Arrow'))) e.preventDefault();
   if (/^(Key[JKLIUO]|Space)$/.test(e.code)) mouse.active = false;
   if (e.metaKey || e.ctrlKey) return;
   if (puzzle) {
@@ -389,9 +394,9 @@ $('court').addEventListener('pointerdown', e => {
 });
 $('tabPlay').onclick = () => showTab('playTab');
 $('tabPuzzles').onclick = () => showTab('puzzleTab');
-$('hint').onclick = () => { if (puzzle) coachSays('Hint', puzzle.spec.hint, { retry: puzzle.played, stand: !puzzle.played && puzzle.spec.goal === 'stand' }); };
+$('hint').onclick = () => { if (puzzle) coachSays('Hint', puzzle.spec.hint, { retry: puzzle.played, failed: puzzle.played, stand: !puzzle.played && puzzle.spec.goal === 'stand' }); };
 $('stand').onclick = standPuzzle;
-$('retry').onclick = () => openPuzzle(puzzle.index);
+$('retry').onclick = () => { playCue('retry'); openPuzzle(puzzle.index); };
 $('next').onclick = () => { if (puzzle.index < PUZZLES.length - 1) openPuzzle(puzzle.index + 1); else { toMenu(); showTab('puzzleTab'); } };
 $('learn').onclick = e => { e.target.blur(); learn(); };
 $('solo').onclick = e => { e.target.blur(); playSolo(); };
