@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector } from '../src/client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, startTab } from '../src/client.js';
 import { newMatch, IDLE } from '../src/match.js';
 import { createBall } from '../src/physics.js';
 import { onHit, onBallEvent } from '../src/rules.js';
@@ -81,4 +81,9 @@ test('touch moves, aims and shoots relative to your own camera', () => {
   const t = { right: 0.5, back: -1, shot: 'lob' };
   assert.deepEqual(readInput(keys(), null, 1, t), { mx: 0.5, mz: -1, shot: 'lob', aim: null });
   assert.deepEqual(readInput(keys(), null, -1, t), { mx: -0.5, mz: 1, shot: 'lob', aim: null });
+});
+
+test('the menu opens on puzzles, but an invite link opens on play', () => {
+  assert.equal(startTab('https://a.github.io/padelgame/'), 'puzzleTab');
+  assert.equal(startTab('https://a.github.io/padelgame/?room=XQ4KZ4'), 'playTab');
 });

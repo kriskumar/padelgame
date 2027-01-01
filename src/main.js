@@ -3,7 +3,7 @@ import { newMatch, stepMatch, cleanInput, TICK } from './match.js';
 import { aiInput, aiLevel } from './ai.js';
 import { teamOf, sideOf, scoreLabels, FORMATS } from './rules.js';
 import { hostSession, guestSession, newRoomCode, roomFromUrl } from './net.js';
-import { readInput, cueFor, landingSpot, timing, GuestView, stickVector } from './client.js';
+import { readInput, cueFor, landingSpot, timing, GuestView, stickVector, startTab } from './client.js';
 import { newTutorial, stepTutorial, LESSONS } from './tutorial.js';
 import { PUZZLES, CATEGORIES, newPuzzle, playShot, standAt, stepPuzzle, solve } from './puzzles.js';
 import { createScene } from './scene.js';
@@ -43,6 +43,7 @@ function toMenu(error = '') {
   mode = 'menu'; $('error').textContent = error;
   $('options').hidden = !!roomFromUrl(location.href);
   $('host').textContent = roomFromUrl(location.href) ? 'Join your friend' : 'Play with friends';
+  if (error) showTab('playTab');
   show('menu');
 }
 
@@ -379,4 +380,5 @@ $('copy').onclick = async () => {
   setTimeout(() => { $('copy').textContent = 'Copy link'; }, 1500);
 };
 toMenu();
+showTab(startTab(location.href));
 requestAnimationFrame(frame);

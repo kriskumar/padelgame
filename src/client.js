@@ -3,7 +3,10 @@ import { stepBall } from './physics.js';
 import { canReturn, teamOf } from './rules.js';
 import { hitDistance, hitQuality, REACH, TICK } from './match.js';
 import { planTeam } from './ai.js';
-import { predict } from './net.js';
+import { predict, roomFromUrl } from './net.js';
+
+/** Which menu tab to open first. Invited friends need the Join button. */
+export const startTab = url => (roomFromUrl(url) ? 'playTab' : 'puzzleTab');
 
 const SHOT_KEYS = { KeyJ: 'drive', KeyK: 'lob', KeyL: 'slice', KeyI: 'vibora', Space: 'smash', KeyU: 'drop', KeyO: 'bandeja' };
 const SHOT_BUTTONS = ['drive', 'slice', 'lob'];
